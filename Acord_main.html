@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Open Discord (No-API)</title>
+    <style>
+        body { background: #313338; color: white; font-family: sans-serif; display: flex; height: 100vh; margin: 0; }
+        #sidebar { width: 200px; background: #2b2d31; padding: 20px; border-right: 1px solid #1e1f22; }
+        #main { flex: 1; display: flex; flex-direction: column; }
+        #messages { flex: 1; padding: 20px; overflow-y: auto; }
+        #input-area { padding: 20px; background: #313338; }
+        input { width: 100%; padding: 12px; border-radius: 5px; border: none; background: #383a40; color: white; }
+        .msg { margin-bottom: 10px; padding: 5px; border-radius: 4px; }
+        .msg b { color: #5865f2; }
+    </style>
+</head>
+<body>
+
+<div id="sidebar">
+    <h3>Channels</h3>
+    <div style="color: #8a8e94;"># general</div>
+</div>
+
+<div id="main">
+    <div id="messages" id="chatbox"></div>
+    <div id="input-area">
+        <input type="text" id="userInput" placeholder="Type a username..." style="margin-bottom: 10px;">
+        <input type="text" id="chatInput" placeholder="Press Enter to send message...">
+    </div>
+</div>
+
+<script>
+    // We use a public test WebSocket relay. 
+    // No API key required, but everyone on this URL sees the same messages.
+    const socket = new WebSocket('wss://socketsbay.com/wss/v2/1/demo/'); 
+
+    const chatbox = document.getElementById('messages');
+    const chatInput = document.getElementById('chatInput');
+    const userInput = document.getElementById('userInput');
+
+    // Load local "Account" from browser storage
+    userInput.value = localStorage.getItem('os_username') || "Guest" + Math.floor(Math.random() * 1000);
+
+    socket.onmessage = function(event) {
+        const data = JSON.parse(event.data);
+        displayMessage(data.user, data.text);
+    };
+
+    chatInput.addEventListener('keypress', function (e) {
+        if (e.key === 'Enter' && chatInput.value) {
+            const msgData = {
+                user: userInput.value,
+                text: chatInput.value
+            };
+            
+            // Save username for next time
+            localStorage.setItem('os_username', userInput.value);
+
+            // Send to the "Cloud" (The Public Relay)
+            socket.send(JSON.stringify(msgData));
+            
+            // Show on our screen
+            displayMessage("You", chatInput.value);
+            chatInput.value = '';
+        }
+    });
+
+    function displayMessage(user, text) {
+        const div = document.createElement('div');
+        div.className = 'msg';
+        div.innerHTML = `<b>${user}:</b> ${text}`;
+        chatbox.appendChild(div);
+        chatbox.scrollTop = chatbox.scrollHeight;
+    }
+</script>
+</body>
+</html>
